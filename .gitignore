@@ -1,0 +1,12 @@
+.git-local/
+.agents/
+.codex/
+
+.venv/
+.cache/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+
+m1_exact_benchmark/.git/
+m1_exact_benchmark/.git-nested/

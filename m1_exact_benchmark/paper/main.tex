@@ -1,0 +1,473 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{natbib}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+
+\title{A few-source grey radiative-transfer benchmark for M1 closure diagnostics}
+\author{Internal scientific note}
+\date{\today}
+
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\newcommand{\mat}[1]{\boldsymbol{#1}}
+\newcommand{\erf}{\operatorname{erf}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This note describes a controlled grey radiative-transfer benchmark designed to
+separate exact geometrical transport from the intrinsic angular closure error
+of the M1 moment method. A finite number of internal point sources illuminates
+a prescribed Gaussian opacity field. Because the opacity is fixed and purely
+absorbing, the point-source formal solution can be evaluated exactly along
+each source-to-cell ray away from the source regularisation radius. The
+resulting exact radiation moments
+$E_{\rm exact}$, $\vect{F}_{\rm exact}$, and $\mat{P}_{\rm exact}$ are then
+used to test the M1 closure directly by comparing $\mat{P}_{\rm exact}$ with
+$\mat{P}_{\rm M1}(E_{\rm exact},\vect{F}_{\rm exact})$. This closure-only
+comparison is independent of numerical PDE errors and targets the few-source,
+multi-beam configurations that are common in reionization radiative-transfer
+tests.
+\end{abstract}
+
+\section{Introduction}
+
+Radiative-transfer calculations relevant to cosmic reionization often involve
+radiation from a finite number of discrete sources passing through a highly
+inhomogeneous absorbing medium. In this note, ``grey'' means that the radiation
+has been integrated over frequency and interacts with the gas through a single
+frequency-independent opacity. Full reionization simulations add ionisation
+chemistry, gas heating, recombinations, cosmological expansion, hydrodynamics,
+and often frequency dependence. Those ingredients are essential for physical
+applications, but they can obscure a simpler question: how well does a moment
+closure represent the angular structure of radiation from a few sources?
+
+The benchmark considered here is intentionally narrower. It is a fixed-opacity,
+grey, purely absorbing transport problem on the unit square, meaning a
+dimensionless computational domain with $0\le x\le1$ and $0\le y\le1$. The gas
+does not evolve, there is no time-dependent ionisation chemistry, no
+recombination radiation, no scattering, no cosmological expansion, and no
+hydrodynamics. The sources are point sources, regularised only by a small
+radius floor near each source when evaluating inverse-square fluxes and when
+computing summary metrics.
+
+This makes the test useful as a diagnostic for radiative-transfer algorithms
+rather than as a self-consistent reionization calculation. For a prescribed
+opacity, the few-source radiation field has an exact formal solution. From
+that exact solution one can compute exact moments. M1 reconstructs the pressure
+tensor only from the local energy density and flux, so the comparison
+\begin{equation}
+  \mat{P}_{\rm M1}(E_{\rm exact},\vect{F}_{\rm exact})
+  \quad \hbox{versus} \quad
+  \mat{P}_{\rm exact}
+\end{equation}
+directly measures the intrinsic error of the specified closure convention.
+This is the central point of the benchmark. It is complementary to
+code-comparison tests for reionization
+radiative transfer, such as static-density benchmark problems
+\citep{Iliev2006}, because it isolates angular closure behaviour before adding
+time integration and source-gas coupling.
+
+\section{Methods}
+
+\subsection{Formal solution for point sources}
+
+Consider point sources at positions $\vect{x}_i$ with luminosities $L_i$ in a
+fixed grey opacity field $\kappa(\vect{x})$. The computational grid is a
+two-dimensional spatial slice, but the luminosity normalisation uses the
+standard three-dimensional isotropic point-source dilution, $4\pi r^2$. For a
+target point $\vect{x}$ away from the source location, define
+\begin{equation}
+  r_i = |\vect{x}-\vect{x}_i|,
+  \qquad
+  \vect{n}_i = \frac{\vect{x}-\vect{x}_i}{r_i}.
+\end{equation}
+The optical depth from source $i$ to the target point is
+\begin{equation}
+  \tau_i(\vect{x}) =
+  \int_0^{r_i} \kappa(\vect{x}_i + s\vect{n}_i)\,\dd s .
+\end{equation}
+The scalar flux contribution from that source is
+\begin{equation}
+  \Phi_i(\vect{x}) =
+  \frac{L_i}{4\pi r_{i,\rm eff}^2}\exp[-\tau_i(\vect{x})],
+\end{equation}
+where $r_{i,\rm eff}=\max(r_i,r_{\rm floor})$ regularises the point-source
+singularity in the numerical evaluation. The continuum expressions use the
+unit vector $\vect{n}_i$ above; cells inside the regularisation region are
+excluded from summary metrics. The exact moments used in the benchmark outside
+that region are then
+\begin{align}
+  E_{\rm exact}(\vect{x}) &=
+  \sum_i \frac{\Phi_i(\vect{x})}{c},\\
+  \vect{F}_{\rm exact}(\vect{x}) &=
+  \sum_i \Phi_i(\vect{x})\,\vect{n}_i,\\
+  \mat{P}_{\rm exact}(\vect{x}) &=
+  \sum_i \frac{\Phi_i(\vect{x})}{c}\,\vect{n}_i\vect{n}_i .
+\end{align}
+These expressions are exact for free-streaming point-source radiation in a
+prescribed, purely absorbing grey medium, subject to the stated point-source
+regularisation at unresolved source positions.
+
+\subsection{Gaussian optical depth}
+
+The prescribed opacity is
+\begin{equation}
+  \kappa(x,y)=\kappa_{\rm bg}+
+  \kappa_{\rm g}\exp\left[
+  -\frac{(x-x_c)^2+(y-y_c)^2}{2\sigma^2}
+  \right].
+\end{equation}
+This is a uniform, weakly absorbing background plus one circular Gaussian
+absorbing clump centred at $(x_c,y_c)$. Visually, the medium resembles a square
+box containing a localised dense patch of fog: rays that pass near the clump
+centre acquire substantially more optical depth than rays that skirt around it.
+Let the source position be $\vect{x}_s$, the target point be $\vect{x}$, and
+the Gaussian centre be $\vect{x}_c$. Along a ray,
+\begin{equation}
+  \vect{x}(s)=\vect{x}_s+s\vect{n},
+  \qquad 0\le s\le r .
+\end{equation}
+Define
+\begin{equation}
+  \vect{d}=\vect{x}_s-\vect{x}_c,
+  \qquad
+  s_0=-\vect{d}\cdot\vect{n},
+  \qquad
+  b_\perp^2=|\vect{d}|^2-(\vect{d}\cdot\vect{n})^2 .
+\end{equation}
+Then
+\begin{align}
+  |\vect{x}(s)-\vect{x}_c|^2
+  &= |\vect{d}+s\vect{n}|^2 \nonumber\\
+  &= s^2+2s(\vect{d}\cdot\vect{n})+|\vect{d}|^2 \nonumber\\
+  &= (s-s_0)^2+b_\perp^2 .
+\end{align}
+The optical depth separates into a constant-background contribution and a
+Gaussian-clump contribution,
+\begin{equation}
+  \tau=\tau_{\rm bg}+\tau_{\rm g}.
+\end{equation}
+The background term is immediate:
+\begin{equation}
+  \tau_{\rm bg}=\int_0^r \kappa_{\rm bg}\,\dd s
+  =\kappa_{\rm bg}r .
+\end{equation}
+For the Gaussian term, substitute the completed-square expression into the
+line integral:
+\begin{align}
+  \tau_{\rm g}
+  &=
+  \int_0^r
+  \kappa_{\rm g}
+  \exp\left[
+    -\frac{(s-s_0)^2+b_\perp^2}{2\sigma^2}
+  \right]\dd s \nonumber\\
+  &=
+  \kappa_{\rm g}
+  \exp\left[-\frac{b_\perp^2}{2\sigma^2}\right]
+  \int_0^r
+  \exp\left[-\frac{(s-s_0)^2}{2\sigma^2}\right]\dd s .
+\end{align}
+With
+\begin{equation}
+  u=\frac{s-s_0}{\sqrt{2}\sigma},
+  \qquad
+  \dd s=\sqrt{2}\sigma\,\dd u,
+\end{equation}
+the limits become $u_0=-s_0/(\sqrt{2}\sigma)$ and
+$u_1=(r-s_0)/(\sqrt{2}\sigma)$. Therefore
+\begin{align}
+  \tau_{\rm g}
+  &=
+  \kappa_{\rm g}
+  \exp\left[-\frac{b_\perp^2}{2\sigma^2}\right]
+  \sqrt{2}\sigma
+  \int_{u_0}^{u_1} e^{-u^2}\,\dd u \nonumber\\
+  &=
+  \kappa_{\rm g}
+  \exp\left[-\frac{b_\perp^2}{2\sigma^2}\right]
+  \sqrt{\frac{\pi}{2}}\,\sigma
+  \left[\erf(u_1)-\erf(u_0)\right].
+\end{align}
+Combining the two terms gives the exact optical depth used in the benchmark,
+\begin{align}
+  \tau &=
+  \kappa_{\rm bg} r
+  + \kappa_{\rm g}\exp\left[-\frac{b_\perp^2}{2\sigma^2}\right]
+    \sqrt{\frac{\pi}{2}}\,\sigma
+    \left\{
+      \erf\left[\frac{r-s_0}{\sqrt{2}\sigma}\right]
+      -
+      \erf\left[\frac{-s_0}{\sqrt{2}\sigma}\right]
+    \right\}.
+  \label{eq:gaussian_tau}
+\end{align}
+Equation~\eqref{eq:gaussian_tau} is the expression evaluated for every
+source-cell pair in the benchmark.
+
+\subsection{M1 closure}
+
+The M1 closure replaces the exact pressure tensor by a tensor reconstructed
+from the local energy density and flux. Define the reduced flux
+\begin{equation}
+  f=\frac{|\vect{F}|}{cE}
+\end{equation}
+and the Levermore Eddington factor \citep{Levermore1984}
+\begin{equation}
+  \chi(f)=
+  \frac{3+4f^2}{5+2\sqrt{4-3f^2}} .
+\end{equation}
+For nonzero flux, $\hat{\vect{f}}=\vect{F}/|\vect{F}|$. The benchmark compares
+the in-plane $xx$, $xy$, and $yy$ components. The implemented M1 tensor uses the
+standard Levermore form evaluated with the in-plane flux direction and
+projected onto these components:
+\begin{equation}
+  \mat{D}
+  =
+  \frac{1-\chi}{2}\mat{I}
+  +
+  \frac{3\chi-1}{2}\hat{\vect{f}}\hat{\vect{f}},
+\end{equation}
+and
+\begin{equation}
+  \mat{P}_{\rm M1}=E\mat{D}.
+\end{equation}
+This convention gives the correct free-streaming limit
+$\mat{D}\rightarrow\hat{\vect{f}}\hat{\vect{f}}$ as $f\rightarrow 1$. Since
+$\chi(0)=1/3$, the nonzero-flux limit of this projected Levermore expression is
+$\mat{D}\rightarrow\mat{I}/3$ in the in-plane components. The code assigns
+$\mat{D}=\mat{I}/2$ only for numerically zero flux, where the direction
+$\hat{\vect{f}}$ is undefined. A strictly two-angular-dimensional entropy
+closure would require a different small-flux normalisation. The results should
+therefore be interpreted as diagnostics of this specified M1 closure
+convention. The closure assumes that the local angular distribution can be
+represented by a single preferred direction. It is expected to work well where
+one source dominates, but it can fail where multiple comparable beams cross,
+especially when the net flux is small while the radiation pressure remains
+anisotropic.
+
+\subsection{Diagnostics}
+
+The primary diagnostic is the relative Frobenius-norm pressure-tensor error for
+the in-plane $2\times2$ tensors,
+\begin{equation}
+  \epsilon_P =
+  \frac{||\mat{P}_{\rm M1}-\mat{P}_{\rm exact}||_F}
+       {||\mat{P}_{\rm exact}||_F}.
+\end{equation}
+The benchmark also records the exact reduced flux
+$|\vect{F}_{\rm exact}|/(cE_{\rm exact})$, the principal-axis angle difference
+between $\mat{P}_{\rm exact}$ and $\mat{P}_{\rm M1}$, and an eigenvalue-based
+anisotropy of $\mat{P}/E$. Cells within two grid spacings of any source are
+masked when computing summary metrics because the point-source singularity and
+the numerical radius floor are not physically meaningful there. Principal-axis
+angles are most meaningful where the pressure tensor is appreciably
+anisotropic; near isotropy the axis direction is intrinsically ill-defined.
+
+The principal-axis angle has a simple geometrical interpretation. A symmetric
+pressure tensor defines an ellipse whose axes show the directions of strongest
+and weakest radiation pressure. The principal-axis angle error is the rotation
+angle between the exact pressure ellipse and the M1 pressure ellipse. A small
+angle means that M1 predicts the dominant pressure direction correctly; a large
+angle means that the reconstructed tensor points in a different direction.
+
+The eigenvalue-based anisotropy uses the same pressure ellipse. The eigenvalues
+of $\mat{P}/E$ measure the pressure along the major and minor axes. The
+anisotropy diagnostic is small when these eigenvalues are nearly equal, which
+corresponds to nearly isotropic pressure, and large when one eigenvalue
+dominates, which corresponds to a strongly directional radiation field.
+
+\section{Results}
+
+The default calculation uses a $128\times128$ grid on $[0,1]^2$, with
+$\kappa_{\rm bg}=0.1$, $\kappa_{\rm g}=15$, clump centre
+$(0.52,0.52)$, and $\sigma=0.08$. The three source luminosities are
+$1.0$, $0.8$, and $1.5$. Table~\ref{tab:metrics} summarises the closure-only
+metrics from the generated benchmark output.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Summary metrics for the default Stage 1 closure-only diagnostic.
+  Errors are computed outside the source masks.}
+  \label{tab:metrics}
+  \begin{tabular}{llr}
+    \toprule
+    Quantity & Statistic & Value \\
+    \midrule
+    Absolute pressure error & $L_1$ & 0.4838 \\
+    Absolute pressure error & $L_2$ & 0.6138 \\
+    Absolute pressure error & $L_\infty$ & 1.5686 \\
+    Relative pressure error $\epsilon_P$ & $L_1$ & 0.2763 \\
+    Relative pressure error $\epsilon_P$ & $L_2$ & 0.3551 \\
+    Relative pressure error $\epsilon_P$ & $L_\infty$ & 0.7368 \\
+    Reduced flux $f_{\rm exact}$ & median & 0.8545 \\
+    Reduced flux $f_{\rm exact}$ & maximum & 0.9999 \\
+    Principal-axis angle error & median & $5.82^\circ$ \\
+    Principal-axis angle error & maximum & $89.98^\circ$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{opacity.png}
+    \caption{Prescribed opacity. The map is a weak uniform background plus a
+    localised Gaussian absorbing clump, similar to a dense fog patch inside the
+    square domain.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{exact_E.png}
+    \caption{Exact energy density. The inverse-square source fields are
+    modulated by optical depth through the clump.}
+  \end{subfigure}
+  \caption{The benchmark geometry and exact scalar radiation field. The opacity
+  is fixed, so attenuation is a prescribed geometrical effect rather than a
+  result of gas evolution.}
+  \label{fig:opacity_energy}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{exact_flux_vectors.png}
+    \caption{Exact flux directions overlaid on the exact energy density. The
+    vectors show the dominant local direction of net radiation transport.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{reduced_flux_exact.png}
+    \caption{Exact reduced flux. Values near unity indicate locally
+    beam-dominated regions; lower values mark mixed angular structure.}
+  \end{subfigure}
+  \caption{Flux diagnostics from the exact formal solution. Regions with high
+  reduced flux are favourable for M1, while regions where several beams
+  contribute comparably are more demanding.}
+  \label{fig:flux_reduced}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{P_closure_relative_error.png}
+    \caption{Relative Frobenius-norm pressure-tensor error. The largest errors
+    identify where the exact angular distribution is poorly represented by a
+    single M1 direction.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{P_axis_angle_error.png}
+    \caption{Principal-axis angle error. This is the rotation angle between the
+    major axis of the exact pressure ellipse and the major axis reconstructed by
+    M1. Large values occur when the exact pressure direction is set by multiple
+    beams rather than by the net flux alone.}
+  \end{subfigure}
+  \caption{Closure-only M1 pressure diagnostics. These errors are not caused by
+  timestep choice, numerical diffusion, or PDE discretisation; they are the
+  intrinsic error from reconstructing $\mat{P}$ using only exact $E$ and
+  $\vect{F}$ under the adopted closure convention.}
+  \label{fig:closure_errors}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\textwidth]{exact_vs_m1_eddington_anisotropy.png}
+  \caption{Eigenvalue-based anisotropy of $\mat{P}/E$ for the exact pressure
+  tensor and for the M1 reconstruction. The diagnostic compares the major and
+  minor eigenvalues of the pressure ellipse: low values are nearly isotropic,
+  while high values are strongly directional. Differences between the panels
+  show where the adopted in-plane M1 closure changes the angular character of
+  the radiation field even when it is given exact $E$ and $\vect{F}$.}
+  \label{fig:anisotropy}
+\end{figure}
+
+\section{Discussion}
+
+\subsection*{Geometry and attenuation: Figure~\ref{fig:opacity_energy}}
+
+The exact solution is exact under the assumptions stated above because every
+cell receives attenuated free-streaming radiation from each source through a
+known opacity field. The calculation should be understood as a two-dimensional
+sampling of a three-dimensional inverse-square point-source field, with only
+the in-plane moments retained for the closure comparison. The only numerical
+regularisation is the small radius floor used at the point sources and the
+associated masking of nearby cells in summary metrics. No radiation-gas
+feedback is included, so the benchmark is not a model of an ionisation front or
+a full reionization volume. Figure~\ref{fig:opacity_energy} shows the main
+geometrical ingredients: a prescribed absorbing clump and the attenuated exact
+energy density produced by the three internal sources.
+
+\subsection*{Flux structure: Figure~\ref{fig:flux_reduced}}
+
+This restricted setup is still useful for reionization-related code validation.
+The angular structure of radiation from a few discrete sources is a basic
+ingredient of reionization calculations. Figure~\ref{fig:flux_reduced} shows
+where the net flux has a clear local direction and where several source
+contributions mix. Regions with reduced flux close to unity are effectively
+single-beam regions. Lower reduced flux indicates that the vector sum of the
+source contributions is less directional, either because the radiation is more
+isotropic or because multiple beams partially cancel in flux.
+
+\subsection*{Closure errors: Figure~\ref{fig:closure_errors}}
+
+M1 is attractive because it evolves only moments, but its closure has no memory
+of the full angular distribution. Where one source dominates, the radiation is
+close to a single beam and M1 should reproduce the pressure tensor well. Where
+beams from multiple sources cross or partially cancel in flux, two fields with
+the same local $E$ and $\vect{F}$ can have different pressure tensors. In those
+regions M1 can return an isotropic or incorrectly oriented pressure tensor even
+though the exact radiation field remains anisotropic. Figure~\ref{fig:closure_errors}
+therefore identifies the regions where the pressure tensor cannot be recovered
+accurately from the exact energy density and flux alone under the adopted M1
+closure convention.
+
+\subsection*{Anisotropy diagnostic: Figure~\ref{fig:anisotropy}}
+
+Figure~\ref{fig:anisotropy} separates the strength of the pressure anisotropy
+from its orientation. The exact panel shows where the true radiation pressure
+is close to isotropic and where it is strongly directional. The M1 panel shows
+the anisotropy implied by the closure. Differences between the two panels are
+useful because an M1 tensor may have the wrong degree of beaming even where its
+principal axis is not obviously wrong, or it may align with the wrong axis in
+regions where the exact pressure tensor remains anisotropic.
+
+\subsection*{Scope, limitations, and extensions}
+
+The closure-only diagnostic is therefore the cleanest result of the benchmark.
+It removes finite-volume flux errors, time-stepping errors, source
+regularisation in a PDE solver, and boundary-condition choices from the
+comparison. The diagnostic asks only whether the adopted M1 closure can infer
+the correct in-plane pressure tensor from the exact first two moments available
+to it.
+
+Several extensions would make the benchmark more comprehensive without
+changing its purpose. The opacity could be made frequency dependent to test
+spectral hardening. Other analytic or semi-analytic opacity fields, such as
+slabs, spherical clumps, and piecewise-constant boxes, could exercise different
+geometries. A time-dependent source turn-on with finite light speed would test
+transient behaviour. The exact solution could also be compared with ray
+tracing, long-characteristics, or short-characteristics solvers. Finally, one
+could compute local photoionisation rates from the exact radiation field and
+then add simple ionisation chemistry as a separate follow-up problem.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,56 @@
+{
+  "grid": {
+    "nx": 128,
+    "ny": 128,
+    "dx": 0.0078125,
+    "dy": 0.0078125
+  },
+  "physical_parameters": {
+    "nx": 128,
+    "ny": 128,
+    "kappa_bg": 0.1,
+    "kappa_g": 15.0,
+    "xc": 0.52,
+    "yc": 0.52,
+    "sigma": 0.08,
+    "c": 1.0,
+    "r_floor_factor": 0.5,
+    "sources": [
+      {
+        "x": 0.2,
+        "y": 0.25,
+        "luminosity": 1.0
+      },
+      {
+        "x": 0.8,
+        "y": 0.3,
+        "luminosity": 0.8
+      },
+      {
+        "x": 0.45,
+        "y": 0.82,
+        "luminosity": 1.5
+      }
+    ],
+    "dx": 0.0078125,
+    "dy": 0.0078125,
+    "r_floor": 0.00390625
+  },
+  "source_mask_radius": 0.015625,
+  "m1_closure_pressure": {
+    "absolute_error_L1": 0.4838108582679398,
+    "absolute_error_L2": 0.6138013069976496,
+    "absolute_error_Linf": 1.568561526589587,
+    "relative_error_L1": 0.2763148395654321,
+    "relative_error_L2": 0.35511963769714655,
+    "relative_error_Linf": 0.7367601630234506
+  },
+  "reduced_flux_exact": {
+    "median": 0.8544509502729394,
+    "max": 0.9999293670551532
+  },
+  "principal_axis_angle_error_degrees": {
+    "median": 5.816668226096163,
+    "max": 89.97849047155208
+  }
+}
